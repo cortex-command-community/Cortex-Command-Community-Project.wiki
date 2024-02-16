@@ -5,12 +5,14 @@ As CC’s Lua is currently structured, accessing an object-bound property like `
 
 Luckily for us, locals are very fast. Rule of thumb, if you have a `self`-bound property that you need to read more than once per run of a particular code block, localising it first will make it faster. Further luckily, CC's Lua supports references/pointers to objects and vectors, which means that you can set a local variable to point to `self.Pos`, and it’ll return the same value as reading the vector directly.
 
-	function Update(self)
-		local selfVel = self.Vel;
-		local selfMass = self.Mass;
-		local selfPos = self.Pos;
-		-- do your code here
-	end
+```lua
+function Update(self)
+	local selfVel = self.Vel;
+	local selfMass = self.Mass;
+	local selfPos = self.Pos;
+	-- do your code here
+end
+```
 
 ![image](https://github.com/cortex-command-community/Cortex-Command-Community-Project/assets/8018945/1c1ede0c-f241-447d-81d4-9abb3379c1f3)
   
@@ -37,22 +39,24 @@ If you’re frequently using external functions, e.g. `math.random()` to get ran
 
 It’s not much, but it’s easy to do and demonstrably runs a bit faster. As a tangential note to random numbers, if you find yourself in a situation where _truly prodigious_ amounts of random calls are needed, you can benefit from making a Doom-style table of pre-generated random values and simply iterating through that.
 
-	local randomTable = {};
-	local randomTableIterator = 0;
-	local randomTableSize = 500;
+```lua
+local randomTable = {};
+local randomTableIterator = 0;
+local randomTableSize = 500;
 
-	for i = 1, randomTableSize do
-		table.insert(randomTable, Random());
+for i = 1, randomTableSize do
+	table.insert(randomTable, Random());
+end
+
+local function GetRandom()
+	randomTableIterator = randomTableIterator + 1;
+	if randomTableIterator > randomTableSize then
+		randomTableIterator = 1;
 	end
 
-	local function GetRandom()
-		randomTableIterator = randomTableIterator + 1;
-		if randomTableIterator > randomTableSize then
-			randomTableIterator = 1;
-		end
-		
-		return randomTable[randomTableIterator];
-	end
+	return randomTable[randomTableIterator];
+end
+```
 
 ![image](https://github.com/cortex-command-community/Cortex-Command-Community-Project/assets/8018945/4e418a8a-151a-4e01-84ea-23c988c138b0)
 
@@ -66,41 +70,48 @@ Additionally, it is possible to localize functions from entities like `SceneMan`
 
 Do note, the syntax changes slightly, as you have to pass a pointer to the entity in as the first argument (thanks Trez :v). The format for defining them locally is as follows:
 
-	local Random = math.random;
-	local ShortestDistance = SceneMan.ShortestDistance;
-	local randomVec = Vector(Random(-5, 5), Random(-5, 5));
-	
-	local A = ShortestDistance(SceneMan, selfPos, randomVec, true); -- Note SceneMan as the first parameter!
+```lua
+local Random = math.random;
+local ShortestDistance = SceneMan.ShortestDistance;
+local randomVec = Vector(Random(-5, 5), Random(-5, 5));
+
+local A = ShortestDistance(SceneMan, selfPos, randomVec, true); -- Note SceneMan as the first parameter!
+```
 
 ### Persistent variables
 You may have noticed one significant problem with locals: Since they're scoped, you can't read them across functions or updates. The immediate temptation is to define it as a global outside of the functions, but this can cause problems! Scripts in CC are cached on a per-script basis, not per object, so one object changing globals can have unintended effects on other objects with the same script. It's perfectly fine for constants, though!
 
 Currently, the only reliable way I know of to have persistent per-object variables is to shove them into `self`, which is what we normally want to avoid. So, what do we do? Let's say we have these four `self`-bound variables that need to persist across frames.
 
-	function Create(self)
-		self.A = 1;
-		self.B = 2;
-		self.C = 3;
-		self.D = 4;
-	end
+```lua
+function Create(self)
+	self.A = 1;
+	self.B = 2;
+	self.C = 3;
+	self.D = 4;
+end
+```
 
 This looks innocent enough, and in most cases, it is. However, remember that the cost of accessing `self`-properties goes for both getting and setting, and we can't just make a local variable to these for setting, though if they were tables or vectors, we could. Therein lies the solution: Tables. A Lua table can have properties just like any other object in CC, and it is MUCH faster to access.
 
-	function Create(self)
-		local var = {};
-		var.Pos = self.Pos;
-		var.Vel = self.Vel;
-		var.A = 1;
-		var.B = 2;
-		var.C = 3;
-		var.D = 4;
-		self.var = var;
-	end
+```lua
+function Create(self)
+	local var = {};
+	var.Pos = self.Pos;
+	var.Vel = self.Vel;
+	var.A = 1;
+	var.B = 2;
+	var.C = 3;
+	var.D = 4;
+	self.var = var;
+end
 
-	function Update(self)
-		local var = self.Var;
-		-- do code
-	end
+function Update(self)
+	local var = self.Var;
+	-- do code
+end
+```
+
 ![image](https://github.com/cortex-command-community/Cortex-Command-Community-Project/assets/8018945/2974b00c-7ff1-4ddb-bd4f-22a13db3f4ef)
 
 Doing it this way, we only have to access `self` _once_ to localise all of our variables, and since it's a table bound to `self`, changes to them are persistent. As an added bonus, vectors like `self.Pos` and `self.Vel` can also be added this way, in a manner similar to what's described earlier and with the same limitations (e.g. if you set `var.Pos` to a new vector, it no longer refers to `self.Pos`). If you need to access the variables within custom functions, simply pass `var` in as a parameter.
@@ -127,7 +138,9 @@ After you’ve done all the math and processing, you can either manually add the
 
 In order to use it in your script, simply put the library wherever you want to keep it, and put the following line into your mod, ideally on one of the first lines:
 
-`dofile("yourmodname.rte/pathto/TableVectorLibrary.lua");`
+```lua
+dofile("yourmodname.rte/pathto/TableVectorLibrary.lua");
+```
 
 This will define all the functions necessary for use in your script. Do note that using this library for small scripts is completely overkill, as the added complexity isn't worth the small performance gains you'll see. While it's _percentage-wise_ very fast, shaving a few microseconds off is rarely going to matter. On large scripts, though?
 
