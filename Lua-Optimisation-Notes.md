@@ -129,4 +129,8 @@ In order to use it in your script, simply put the library wherever you want to k
 
 `dofile("yourmodname.rte/pathto/TableVectorLibrary.lua");`
 
-This will define all the functions necessary for use in your script. Do note that using this library for small scripts is completely overkill, as the added complexity isn't worth the small performance gains you'll see. While it's _percentage-wise_ very fast, shaving a few microseconds off is rarely going to matter.
+This will define all the functions necessary for use in your script. Do note that using this library for small scripts is completely overkill, as the added complexity isn't worth the small performance gains you'll see. While it's _percentage-wise_ very fast, shaving a few microseconds off is rarely going to matter. On large scripts, though?
+
+![image](https://github.com/cortex-command-community/Cortex-Command-Community-Project/assets/8018945/c9522d25-a3e8-4f2f-ad13-787492dfb240)
+
+It matters a whole lot!
