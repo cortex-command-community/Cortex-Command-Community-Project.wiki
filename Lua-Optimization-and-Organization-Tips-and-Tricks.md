@@ -1,3 +1,6 @@
+NOTE: This guide is old and contains a lot of inaccurate information. See https://github.com/cortex-command-community/Cortex-Command-Community-Project/wiki/Lua-Optimisation-Notes for better advice.
+
+
 This guide is designed to help people make their Lua scripts faster and more efficient. Some of it is general programing knowledge, some applies to Lua in general and some just to Cortex Command. The tips are organized in terms of difficulty, so the first ones should be very easy to use while the later ones require more knowledge and confidence.
 
 ## Basic Concepts
